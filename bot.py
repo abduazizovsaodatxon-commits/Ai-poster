@@ -8,6 +8,7 @@ import requests
 
 BOT_TOKEN = os.environ["BOT_TOKEN"]
 CHAT_ID = os.environ["CHAT_ID"]
+THREAD_ID = os.getenv("THREAD_ID", "").strip()  # guruhdagi "News" bo'limi (topic) ID si
 AGNES_API_URL = os.getenv("AGNES_API_URL", "")
 AGNES_API_KEY = os.getenv("AGNES_API_KEY", "")
 PER_CATEGORY = 5  # 4 kategoriya x 5 = 20
@@ -91,11 +92,14 @@ def send(category, e, title):
     text = f"<b>[{category}]</b>\n<b>{html.escape(title)}</b>\n\n{html.escape(summary)}\n\n{e.get('link', '')}"
     img = agnes_image(f"Illustration for tech news: {title}") or entry_image(e)
     api = f"https://api.telegram.org/bot{BOT_TOKEN}"
+    extra = {"message_thread_id": THREAD_ID} if THREAD_ID else {}
     if img:
-        r = requests.post(f"{api}/sendPhoto", data={"chat_id": CHAT_ID, "photo": img, "caption": text[:1024], "parse_mode": "HTML"})
+        r = requests.post(f"{api}/sendPhoto", data={"chat_id": CHAT_ID, "photo": img, "caption": text[:1024], "parse_mode": "HTML", **extra})
         if r.ok:
             return
-    requests.post(f"{api}/sendMessage", data={"chat_id": CHAT_ID, "text": text[:4096], "parse_mode": "HTML"})
+    r = requests.post(f"{api}/sendMessage", data={"chat_id": CHAT_ID, "text": text[:4096], "parse_mode": "HTML", **extra})
+    if not r.ok:
+        print("Telegram xato:", r.status_code, r.text)
 
 
 def main():
